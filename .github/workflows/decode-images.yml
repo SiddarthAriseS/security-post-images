@@ -1,0 +1,33 @@
+name: decode-images
+on:
+  push:
+    paths:
+      - "x/batch-1/*.png"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode base64 PNGs
+        run: |
+          set -e
+          for f in x/batch-1/sid-security-spot-the-bug-4626.png x/batch-1/sid-security-spot-the-bug-solana-signer.png; do
+            if file "$f" | grep -q 'PNG image'; then
+              echo "$f already PNG"
+            else
+              base64 -d "$f" > "$f.bin"
+              mv "$f.bin" "$f"
+            fi
+            file "$f"
+          done
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add x/batch-1
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Store spot-the-bug images as binary PNGs"
+          git push
